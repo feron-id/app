@@ -13,6 +13,7 @@ Get that installed, and then:
 devenv shell # Activate the development environment.
 npm install # Install frontend dependencies.
 adb reverse tcp:26657 tcp:26657 # Connect the phone to the local Anchor RPC.
+adb reverse tcp:3000 tcp:3000 # Connect the phone to the local Charter claim server.
 npm run android:dev # Build and launch the app on Android.
 ```
 
@@ -21,6 +22,9 @@ from the sibling Anchor checkout and reaches the same RPC port as Charter over
 USB. Override the build settings with `FERON_ANCHOR_GENESIS` (a genesis file
 path) and `FERON_ANCHOR_RPC_URL`. Android release builds require both settings
 and an HTTPS RPC URL.
+
+Claim links use HTTPS. Android debug builds also accept loopback HTTP links
+from local Charter over USB.
 
 ## → Status
 

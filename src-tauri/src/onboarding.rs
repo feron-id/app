@@ -18,8 +18,8 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
-const GENESIS: &str = include_str!(concat!(env!("OUT_DIR"), "/anchor-genesis.json"));
-const RPC_URL: &str = include_str!(concat!(env!("OUT_DIR"), "/anchor-rpc-url"));
+pub(crate) const GENESIS: &str = include_str!(concat!(env!("OUT_DIR"), "/anchor-genesis.json"));
+pub(crate) const RPC_URL: &str = include_str!(concat!(env!("OUT_DIR"), "/anchor-rpc-url"));
 
 #[derive(Default)]
 pub struct State(Mutex<Option<Wallet>>);
@@ -126,6 +126,13 @@ fn status(app: &AppHandle) -> Result<Status> {
     } else {
         Status::Pending { did }
     })
+}
+
+pub(crate) fn enrolled_did(app: &AppHandle) -> Result<String> {
+    match status(app)? {
+        Status::Enrolled { did } => Ok(did),
+        _ => anyhow::bail!("Enroll this device before receiving credentials."),
+    }
 }
 
 fn prepare(app: &AppHandle) -> Result<(Wallet, RecoveryDetails)> {
@@ -307,7 +314,7 @@ fn sign_control(
 }
 
 fn wallet_path(app: &AppHandle) -> Result<PathBuf> {
-    Ok(app.path().app_data_dir()?.join("wallet-v1.json"))
+    Ok(app.path().app_data_dir()?.join("wallet.json"))
 }
 
 fn load(app: &AppHandle) -> Result<Option<Wallet>> {

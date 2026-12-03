@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "open-props/style";
 import "./style.css";
+import { Credentials } from "./credentials";
 import { enrollWallet, prepareWallet, walletStatus } from "./wallet";
 import type { RecoveryDetails, WalletStatus } from "./wallet";
 
@@ -85,14 +86,20 @@ function Wallet() {
           <button disabled={busy || !saved} onClick={enroll}>Register and enroll</button>
         </section>
       ) : wallet?.stage === "enrolled" ? (
-        <section aria-labelledby="wallet-heading">
-          <h1 id="wallet-heading">Your wallet</h1>
-          <div className="identity">
-            <span>Your DID</span>
-            <code>{wallet.did}</code>
-          </div>
-          <h2>Credentials</h2>
-          <p>No credentials yet.</p>
+        <section className="wallet-home" aria-label="Your wallet">
+          <details className="wallet-identity">
+            <summary>
+              <span className="identity-label">Your identity</span>
+              <span className="identity-preview">
+                {wallet.did.length > 28
+                  ? `${wallet.did.slice(0, 18)}…${wallet.did.slice(-8)}`
+                  : wallet.did}
+              </span>
+              <span className="identity-action">View DID</span>
+            </summary>
+            <code className="identity-full">{wallet.did}</code>
+          </details>
+          <Credentials />
         </section>
       ) : wallet?.stage === "pending" ? (
         <section aria-labelledby="pending-heading">

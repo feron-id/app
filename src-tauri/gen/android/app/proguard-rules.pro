@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Tauri registers the scanner and its activity callback by name.
+-keep class id.feron.app.CredentialScanner { *; }

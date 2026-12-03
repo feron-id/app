@@ -1,0 +1,120 @@
+import React, { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+
+interface Credential {
+  id: string;
+  title: string;
+  issuer: string;
+}
+
+export function Credentials() {
+  const [credentials, setCredentials] = useState<Credential[] | null>(null);
+  const [review, setReview] = useState<Credential | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    invoke<Credential[]>("list_credentials").then(setCredentials, (failure) => {
+      setError(String(failure));
+    });
+  }, []);
+
+  async function scan() {
+    setBusy(true);
+    setError("");
+
+    try {
+      setReview(await invoke<Credential | null>("scan_credential"));
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function finish(save: boolean) {
+    setBusy(true);
+    setError("");
+
+    try {
+      if (save) {
+        setCredentials(await invoke<Credential[]>("save_credential"));
+      } else {
+        await invoke("discard_credential");
+      }
+      setReview(null);
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="credential-section" aria-labelledby="credentials-heading">
+      {review ? (
+        <div className="credential-review">
+          <h2 id="credentials-heading">Review credential</h2>
+          <div className="credential-row">
+            <CredentialIcon />
+            <div>
+              <strong>{review.title}</strong>
+              <code>{review.issuer}</code>
+            </div>
+          </div>
+          <div className="credential-actions">
+            <button className="secondary-button" disabled={busy} onClick={() => finish(false)}>Cancel</button>
+            <button disabled={busy} onClick={() => finish(true)}>Save credential</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <button className="scan-action" disabled={busy} onClick={scan}>
+            <span className="scan-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+                <path d="M4 9V6a2 2 0 0 1 2-2h3m6 0h3a2 2 0 0 1 2 2v3m0 6v3a2 2 0 0 1-2 2h-3m-6 0H6a2 2 0 0 1-2-2v-3m4-3h8" />
+              </svg>
+            </span>
+            <span>
+              <strong>Scan credential QR</strong>
+              <small>Receive a credential from Charter</small>
+            </span>
+            <span className="chevron" aria-hidden="true" />
+          </button>
+          <h2 id="credentials-heading">Credentials</h2>
+          {credentials?.length === 0 && (
+            <div className="credentials-empty">
+              <CredentialIcon />
+              <p>No credentials yet</p>
+            </div>
+          )}
+          {!!credentials?.length && (
+            <ul className="credentials">
+              {credentials.map((credential) => (
+                <li className="credential-row" key={credential.id}>
+                  <CredentialIcon />
+                  <div>
+                    <strong>{credential.title}</strong>
+                    <code>{credential.issuer}</code>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      {busy && <p className="wallet-status" role="status">{review ? "Updating wallet…" : "Reading credential…"}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function CredentialIcon() {
+  return (
+    <span className="credential-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8 4h7l4 4v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2Zm7 0v5h4M8 13h8m-8 3h5" />
+      </svg>
+    </span>
+  );
+}
