@@ -87,18 +87,7 @@ function Wallet() {
         </section>
       ) : wallet?.stage === "enrolled" ? (
         <section className="wallet-home" aria-label="Your wallet">
-          <details className="wallet-identity">
-            <summary>
-              <span className="identity-label">Your identity</span>
-              <span className="identity-preview">
-                {wallet.did.length > 28
-                  ? `${wallet.did.slice(0, 18)}…${wallet.did.slice(-8)}`
-                  : wallet.did}
-              </span>
-              <span className="identity-action">View DID</span>
-            </summary>
-            <code className="identity-full">{wallet.did}</code>
-          </details>
+          <WalletIdentity did={wallet.did} onCopyError={setError} />
           <Credentials />
         </section>
       ) : wallet?.stage === "pending" ? (
@@ -124,6 +113,78 @@ function Wallet() {
       {error && <p className="error" role="alert">{error}</p>}
     </main>
   );
+}
+
+function WalletIdentity({ did, onCopyError }: { did: string; onCopyError: (message: string) => void }) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
+
+  async function copy() {
+    onCopyError("");
+    try {
+      await copyDid(did);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      onCopyError("Couldn’t copy your DID.");
+    }
+  }
+
+  return (
+    <div className="wallet-identity">
+      <span className="identity-label">Your identity</span>
+      <span className="identity-preview">
+        {did.length > 28 ? `${did.slice(0, 18)}…${did.slice(-8)}` : did}
+      </span>
+      <button
+        type="button"
+        className="identity-copy"
+        aria-label={copied ? "DID copied" : "Copy DID"}
+        title={copied ? "DID copied" : "Copy DID"}
+        onClick={copy}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {copied ? <path d="m5 12 4 4L19 6" /> : (
+            <>
+              <rect x="8" y="8" width="12" height="12" rx="2" />
+              <path d="M16 4H6a2 2 0 0 0-2 2v10" />
+            </>
+          )}
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+async function copyDid(did: string) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(did);
+      return;
+    } catch {
+      // Some WebViews deny the Clipboard API.
+    }
+  }
+
+  const focused = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = did;
+  field.readOnly = true;
+  field.style.cssText = "position:fixed;inline-size:1px;block-size:1px;opacity:0";
+  document.body.append(field);
+  try {
+    field.select();
+    field.setSelectionRange(0, did.length);
+    if (!document.execCommand("copy")) throw new Error("Clipboard unavailable");
+  } finally {
+    field.remove();
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  }
 }
 
 const root = document.getElementById("root");

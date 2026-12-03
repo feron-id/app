@@ -27,6 +27,7 @@ struct Subject {
 
 pub(crate) struct Parsed<'a> {
     pub(crate) issuer: String,
+    pub(crate) issuer_name: String,
     kid: String,
     pub(crate) title: String,
     pub(crate) subject: String,
@@ -85,10 +86,26 @@ pub(crate) fn parse(jwt: &str) -> anyhow::Result<Parsed<'_>> {
         "invalid credential UUID URN"
     );
 
-    let IdOr::Id(issuer) = claims.issuer else {
-        anyhow::bail!("expected a credential issuer DID");
+    let IdOr::NotId(mut identity) = claims.issuer else {
+        anyhow::bail!("expected a credential issuer with a DID and name");
     };
-    let issuer = issuer.to_string();
+    let name = identity.extra_properties.remove("name");
+    ensure!(
+        identity.extra_properties.is_empty(),
+        "unsupported credential issuer properties"
+    );
+    let issuer_name = name
+        .as_ref()
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .context("credential issuer name must be a string")?;
+    ensure!(
+        !issuer_name.is_empty()
+            && issuer_name.chars().count() <= 120
+            && !issuer_name.chars().any(char::is_control),
+        "invalid credential issuer name"
+    );
+    let issuer = identity.id.to_string();
     anchor_did::parse_did(&issuer).context("invalid issuer DID")?;
     let (controller, fragment) = kid
         .split_once('#')
@@ -122,6 +139,7 @@ pub(crate) fn parse(jwt: &str) -> anyhow::Result<Parsed<'_>> {
 
     Ok(Parsed {
         issuer,
+        issuer_name: issuer_name.to_owned(),
         kid,
         title,
         subject: subject.id.clone(),
@@ -194,4 +212,53 @@ fn validate_claims(
     );
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn requires_an_issuer_name_and_checks_the_did_against_the_key_controller() -> anyhow::Result<()>
+    {
+        let did = anchor_did::to_did(&anchor_identity::IdentityId::from_bytes([1; 32]));
+        let header = credential_header(format!("{did}#assertion-example"));
+        let jwt = |issuer: serde_json::Value| -> anyhow::Result<String> {
+            let payload = serde_json::to_vec(&json!({
+                "@context": ["https://www.w3.org/ns/credentials/v2"],
+                "type": ["VerifiableCredential"],
+                "id": Uuid::nil().urn().to_string(),
+                "name": "Membership",
+                "issuer": issuer,
+                "validFrom": "2026-01-01T00:00:00Z",
+                "credentialSubject": {
+                    "id": "did:example:recipient",
+                    "https://feron.id/ns/attestation": "Membership"
+                }
+            }))?;
+            let signing_bytes = header.encode_signing_bytes(&payload);
+            Ok(
+                ssi_jws::JwsBuf::encode_from_signing_bytes_and_signature(signing_bytes, &[0; 64])
+                    .expect("valid compact encoding")
+                    .into_string(),
+            )
+        };
+
+        let signed = jwt(json!({"id": did.as_str(), "name": "Example Organization"}))?;
+        let parsed = parse(&signed)?;
+        assert_eq!(parsed.issuer, did.as_str());
+        assert_eq!(parsed.issuer_name, "Example Organization");
+
+        let other = anchor_did::to_did(&anchor_identity::IdentityId::from_bytes([2; 32]));
+        assert!(
+            parse(&jwt(
+                json!({"id": other.as_str(), "name": "Example Organization"})
+            )?)
+            .is_err()
+        );
+        assert!(parse(&jwt(json!({"id": did.as_str(), "name": "   "}))?).is_err());
+        assert!(parse(&jwt(json!({"id": did.as_str()}))?).is_err());
+        Ok(())
+    }
 }

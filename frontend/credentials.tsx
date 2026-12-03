@@ -5,6 +5,7 @@ interface Credential {
   id: string;
   title: string;
   issuer: string;
+  issuer_name: string;
 }
 
 export function Credentials() {
@@ -59,7 +60,7 @@ export function Credentials() {
             <CredentialIcon />
             <div>
               <strong>{review.title}</strong>
-              <code>{review.issuer}</code>
+              <CredentialIssuer credential={review} />
             </div>
           </div>
           <div className="credential-actions">
@@ -95,7 +96,7 @@ export function Credentials() {
                   <CredentialIcon />
                   <div>
                     <strong>{credential.title}</strong>
-                    <code>{credential.issuer}</code>
+                    <CredentialIssuer credential={credential} />
                   </div>
                 </li>
               ))}
@@ -106,6 +107,20 @@ export function Credentials() {
       {busy && <p className="wallet-status" role="status">{review ? "Updating wallet…" : "Reading credential…"}</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
+  );
+}
+
+function CredentialIssuer({ credential }: { credential: Credential }) {
+  const { issuer, issuer_name } = credential;
+
+  return (
+    <>
+      <span>Issuer: <bdi>{issuer_name}</bdi></span>
+      <details className="credential-issuer">
+        <summary>Issuer DID</summary>
+        <code>{issuer}</code>
+      </details>
+    </>
   );
 }
 

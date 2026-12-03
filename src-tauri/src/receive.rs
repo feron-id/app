@@ -33,6 +33,7 @@ pub struct Summary {
     id: String,
     title: String,
     issuer: String,
+    issuer_name: String,
 }
 
 pub fn scanner() -> TauriPlugin<Wry> {
@@ -271,5 +272,6 @@ fn summary(jwt: &str, parsed: credential::Parsed<'_>) -> Summary {
         id: URL_SAFE_NO_PAD.encode(Sha256::digest(jwt.as_bytes())),
         title: parsed.title,
         issuer: parsed.issuer,
+        issuer_name: parsed.issuer_name,
     }
 }

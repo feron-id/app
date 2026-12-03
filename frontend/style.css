@@ -69,6 +69,11 @@ button:disabled { opacity: 0.55; }
 .identity code { overflow-wrap: anywhere; }
 
 .wallet-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: clamp(1.25rem, 6vw, 1.75rem);
   border-radius: 1.75rem;
   background:
     radial-gradient(ellipse at 103% 0%, #3c6955 0 16%, transparent 16.5%),
@@ -77,18 +82,6 @@ button:disabled { opacity: 0.55; }
   color: white;
   box-shadow: 0 0.75rem 1.5rem #12332820;
 }
-
-.wallet-identity summary {
-  display: grid;
-  justify-items: start;
-  gap: 0.75rem;
-  padding: clamp(1.25rem, 6vw, 1.75rem);
-  list-style: none;
-  cursor: pointer;
-}
-
-.wallet-identity summary::-webkit-details-marker { display: none; }
-.wallet-identity summary:focus-visible { border-radius: inherit; }
 
 .identity-label {
   color: #dcebe0;
@@ -105,19 +98,23 @@ button:disabled { opacity: 0.55; }
   overflow-wrap: anywhere;
 }
 
-.identity-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
+.identity-copy {
+  grid-area: 1 / 2 / span 2;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
   min-block-size: 2.75rem;
-  padding-inline: 1rem;
+  padding: 0;
   border: 1px solid #ffffff48;
-  border-radius: 99rem;
+  border-radius: 50%;
   background: #ffffff16;
-  font-weight: 600;
+  cursor: pointer;
 }
 
-.identity-action::after,
+.identity-copy:hover { background: #ffffff26; }
+.identity-copy:focus-visible { outline-color: white; }
+.identity-copy svg { inline-size: 1.25rem; block-size: 1.25rem; }
+
 .chevron {
   display: inline-block;
   inline-size: 0.45rem;
@@ -125,19 +122,6 @@ button:disabled { opacity: 0.55; }
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(-45deg);
-}
-
-.identity-action::after { content: ""; }
-.wallet-identity[open] .identity-action::after { transform: rotate(45deg); }
-
-.identity-full {
-  display: block;
-  margin-inline: var(--page-gutter);
-  padding-block: 0.75rem 1.25rem;
-  border-block-start: 1px solid #ffffff48;
-  color: #e8f4ec;
-  overflow-wrap: anywhere;
-  user-select: all;
 }
 
 .words {
@@ -217,6 +201,9 @@ button:disabled { opacity: 0.55; }
 
 .credential-row strong { display: block; font-size: 1.06rem; }
 .credential-row code { color: var(--muted); font-size: 0.78rem; }
+.credential-issuer { color: var(--muted); font-size: 0.78rem; }
+.credential-issuer summary { cursor: pointer; }
+.credential-issuer > code { user-select: all; }
 
 .credentials-empty {
   display: flex;
