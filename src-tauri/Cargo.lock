@@ -1997,6 +1997,7 @@ dependencies = [
  "ssi-dids-core",
  "ssi-jwk",
  "ssi-jws",
+ "ssi-vc",
  "tauri",
  "tauri-build",
  "tauri-plugin-secure-element",

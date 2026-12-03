@@ -1,36 +1,21 @@
 use anchor_identity::{CredentialHash, IdentityState, PublicKey};
 use anyhow::{Context, ensure};
 use ed25519_dalek::VerifyingKey;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use ssi_dids_core::{DID, DIDURL};
 use ssi_jwk::Algorithm;
 use ssi_jws::{DecodedJws, Header, Jws};
+use ssi_vc::{
+    syntax::IdOr,
+    v2::{JsonCredential, syntax::InternationalString},
+};
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use uuid::Uuid;
 
 pub(crate) const MAX_JWT_BYTES: usize = 16 * 1024;
 
-const VC_CONTEXT: &str = "https://www.w3.org/ns/credentials/v2";
-const VC_TYPE: &str = "VerifiableCredential";
 const JWT_TYPE: &str = "vc+jwt";
-const JWS_ALGORITHM: Algorithm = Algorithm::EdDSA;
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Claims {
-    #[serde(rename = "@context")]
-    context: [String; 1],
-    #[serde(rename = "type")]
-    types: [String; 1],
-    id: String,
-    name: String,
-    issuer: String,
-    valid_from: String,
-    #[serde(default, deserialize_with = "deserialize_valid_until")]
-    valid_until: Option<String>,
-    credential_subject: Subject,
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -55,6 +40,7 @@ pub(crate) fn validate_subject(subject: &str) -> anyhow::Result<()> {
         DID::new(subject).is_ok(),
         "credential subject must be a valid DID"
     );
+
     Ok(())
 }
 
@@ -75,49 +61,70 @@ pub(crate) fn parse(jwt: &str) -> anyhow::Result<Parsed<'_>> {
         "expected a vc+jwt header with EdDSA and an assertion key ID"
     );
 
-    let claims: Claims = serde_json::from_slice(decoded.signing_bytes.payload.as_ref())
-        .context("invalid credential JWT payload")?;
+    let claims: JsonCredential<Subject> =
+        serde_json::from_slice(decoded.signing_bytes.payload.as_ref())
+            .context("invalid credential JWT payload")?;
     ensure!(
-        claims.context == [VC_CONTEXT] && claims.types == [VC_TYPE],
-        "invalid credential context or type"
+        claims.context.iter().len() == 1 && claims.types.additional_types().is_empty(),
+        "additional credential contexts or types are not supported"
     );
-    let id = Uuid::parse_str(&claims.id).context("invalid credential UUID URN")?;
     ensure!(
-        id.urn().to_string() == claims.id,
+        claims.description.is_none()
+            && claims.credential_status.is_empty()
+            && claims.terms_of_use.is_empty()
+            && claims.evidence.is_empty()
+            && claims.credential_schema.is_empty()
+            && claims.refresh_services.is_empty()
+            && claims.extra_properties.is_empty(),
+        "unsupported credential properties"
+    );
+    let id = claims.id.context("missing credential UUID URN")?;
+    let uuid = Uuid::parse_str(id.as_str()).context("invalid credential UUID URN")?;
+    ensure!(
+        uuid.urn().to_string() == id.as_str(),
         "invalid credential UUID URN"
     );
 
-    anchor_did::parse_did(&claims.issuer).context("invalid issuer DID")?;
+    let IdOr::Id(issuer) = claims.issuer else {
+        anyhow::bail!("expected a credential issuer DID");
+    };
+    let issuer = issuer.to_string();
+    anchor_did::parse_did(&issuer).context("invalid issuer DID")?;
     let (controller, fragment) = kid
         .split_once('#')
         .context("expected an absolute issuer assertion method ID")?;
     ensure!(
-        controller == claims.issuer
-            && fragment.starts_with("assertion-")
-            && DIDURL::new(&kid).is_ok(),
+        controller == issuer && fragment.starts_with("assertion-") && DIDURL::new(&kid).is_ok(),
         "expected an absolute issuer assertion method ID"
     );
-    validate_subject(&claims.credential_subject.id)?;
+
+    let [subject] = claims.credential_subjects.as_ref() else {
+        anyhow::bail!("expected exactly one credential subject");
+    };
+    let Some(InternationalString::String(title)) = claims.name else {
+        anyhow::bail!("credential name must be a string");
+    };
+    validate_subject(&subject.id)?;
     ensure!(
-        claims.credential_subject.attestation == claims.name,
+        subject.attestation == title,
         "credential attestation must match its name"
     );
 
-    let issued_at = OffsetDateTime::parse(&claims.valid_from, &Rfc3339)
+    let valid_from = claims.valid_from.context("missing credential validFrom")?;
+    let issued_at = OffsetDateTime::parse(&valid_from.to_string(), &Rfc3339)
         .context("invalid credential validFrom")?;
     let expires_at = claims
         .valid_until
-        .as_deref()
-        .map(|value| OffsetDateTime::parse(value, &Rfc3339))
+        .map(|value| OffsetDateTime::parse(&value.to_string(), &Rfc3339))
         .transpose()
         .context("invalid credential validUntil")?;
-    validate_claims(&claims.name, issued_at, expires_at)?;
+    validate_claims(&title, issued_at, expires_at)?;
 
     Ok(Parsed {
-        issuer: claims.issuer,
+        issuer,
         kid,
-        title: claims.name,
-        subject: claims.credential_subject.id,
+        title,
+        subject: subject.id.clone(),
         issued_at,
         expires_at,
         proof: decoded.map(|_| ()),
@@ -157,6 +164,7 @@ impl Parsed<'_> {
             self.expires_at.is_none_or(|expires_at| now < expires_at),
             "credential has expired"
         );
+
         Ok(())
     }
 }
@@ -164,7 +172,7 @@ impl Parsed<'_> {
 fn credential_header(kid: String) -> Header {
     Header {
         type_: Some(JWT_TYPE.into()),
-        algorithm: JWS_ALGORITHM,
+        algorithm: Algorithm::EdDSA,
         key_id: Some(kid),
         ..Default::default()
     }
@@ -184,12 +192,6 @@ fn validate_claims(
         expires_at.is_none_or(|expires_at| expires_at > issued_at),
         "credential expiration must be later than issuance"
     );
-    Ok(())
-}
 
-fn deserialize_valid_until<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    String::deserialize(deserializer).map(Some)
+    Ok(())
 }
