@@ -12,6 +12,7 @@ devenv.local.yaml
 
 /node_modules/
 /src-tauri/target/
+/dist/
 
 # android
 

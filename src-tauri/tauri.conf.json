@@ -2,8 +2,18 @@
   "productName": "Feron ID",
   "version": "0.1.0",
   "identifier": "id.feron.app",
+  "bundle": {
+    "android": {
+      "minSdkVersion": 30
+    }
+  },
   "build": {
-    "frontendDist": "../sample"
+    "beforeDevCommand": {
+      "script": "npm run build",
+      "wait": true
+    },
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
   },
   "app": {
     "windows": [
