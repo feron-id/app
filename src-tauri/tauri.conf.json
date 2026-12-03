@@ -1,0 +1,15 @@
+{
+  "productName": "Feron ID",
+  "version": "0.1.0",
+  "identifier": "id.feron.app",
+  "build": {
+    "frontendDist": "../sample"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Feron ID"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+# devenv
+
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+
+.direnv
+
+# tauri
+
+/node_modules/
+/src-tauri/target/
+
+# android
+
+/local.properties
+/.android/
