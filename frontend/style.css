@@ -143,6 +143,56 @@ button:disabled { opacity: 0.55; }
 }
 
 .confirmation input { accent-color: var(--ink); }
+
+.onboarding {
+  min-block-size: 100dvh;
+  display: grid;
+  align-content: center;
+  gap: 0.75rem;
+}
+
+.onboarding-card {
+  padding: clamp(1.125rem, 5vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 1.75rem;
+  background: linear-gradient(160deg, var(--sage), white 65%);
+  box-shadow: 0 1rem 2.5rem #1233280d;
+}
+
+.onboarding-card--centered {
+  padding-block: clamp(2rem, 10vw, 4rem);
+  text-align: center;
+}
+
+.onboarding-card h1 { margin-block-start: 0; }
+.onboarding-card p { margin-block: 0 1.5rem; }
+.onboarding-card button { inline-size: 100%; }
+.onboarding-card--centered button { max-inline-size: 20rem; }
+.onboarding .error { margin: 0; }
+
+.setup-progress { min-block-size: 21rem; align-content: center; }
+.setup-progress p { max-inline-size: 29ch; margin-inline: auto; margin-block-end: 0; }
+
+.setup-mark {
+  display: block;
+  inline-size: clamp(4rem, 20vw, 6rem);
+  margin: 0 auto 1.75rem;
+  fill: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .setup-mark--spinning { animation: setup-spin 1.2s linear infinite; }
+  .setup-mark--spinning path { animation: setup-fade 1.2s ease-in-out infinite; }
+  .setup-mark--spinning path:nth-child(2) { animation-delay: -0.4s; }
+  .setup-mark--spinning path:nth-child(3) { animation-delay: -0.8s; }
+}
+
+@keyframes setup-spin { to { transform: rotate(1turn); } }
+@keyframes setup-fade {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+
 .error {
   padding: 0.75rem 1rem;
   border-radius: 0.875rem;

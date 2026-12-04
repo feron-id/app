@@ -1,4 +1,4 @@
-use std::{fs, io::ErrorKind, path::PathBuf, time::Duration};
+use std::{fs, future::Future, io::ErrorKind, path::PathBuf, time::Duration};
 
 use anchor_client::{InceptionRequest, RpcClient, TrustedChain, VerificationPolicy};
 use anchor_identity::{
@@ -186,24 +186,29 @@ async fn enroll(app: &AppHandle, staged: &mut Option<Wallet>) -> Result<Status> 
     let device = anchor_key(&wallet.device_key)?;
     let device_id = derive_device_id(&device)?;
 
-    let mut chain = anchor_client::query(&rpc, &trusted, &policy, id)
+    let chain = anchor_client::query(&rpc, &trusted, &policy, id)
         .await?
         .state;
-    if chain.is_none() {
-        let signature = sign_control(
-            app,
-            &wallet,
-            inception.signing_target(),
-            "Create your Feron ID",
-        )?;
-        anchor_client::finish_inception(&rpc, &trusted, &policy, inception, vec![signature])
-            .await?;
-        chain = anchor_client::query(&rpc, &trusted, &policy, id)
+    let chain = match chain {
+        Some(chain) => chain,
+        None => {
+            let signature = sign_control(
+                app,
+                &wallet,
+                inception.signing_target(),
+                "Create your Feron ID",
+            )?;
+            anchor_client::finish_inception(&rpc, &trusted, &policy, inception, vec![signature])
+                .await?;
+            wait_for_confirmation("your DID", || async {
+                Ok(anchor_client::query(&rpc, &trusted, &policy, id)
+                    .await?
+                    .state)
+            })
             .await?
-            .state;
-    }
+        }
+    };
 
-    let chain = chain.context("Anchor has not confirmed the DID yet. Retry enrollment shortly.")?;
     ensure!(!chain.is_deactivated(), "This DID has been deactivated.");
 
     if !chain.devices().contains_key(&device_id) {
@@ -228,21 +233,42 @@ async fn enroll(app: &AppHandle, staged: &mut Option<Wallet>) -> Result<Status> 
         )
         .await?;
 
-        let state = anchor_client::query(&rpc, &trusted, &policy, id)
-            .await?
-            .state;
-        ensure!(
-            state.is_some_and(
-                |state| !state.is_deactivated() && state.devices().contains_key(&device_id)
-            ),
-            "Anchor has not confirmed this device yet. Retry enrollment shortly."
-        );
+        wait_for_confirmation("this phone", || async {
+            let state = anchor_client::query(&rpc, &trusted, &policy, id)
+                .await?
+                .state;
+            let Some(state) = state else {
+                return Ok(None);
+            };
+            ensure!(!state.is_deactivated(), "This DID has been deactivated.");
+            Ok(state.devices().contains_key(&device_id).then_some(()))
+        })
+        .await?;
     }
 
     wallet.enrolled = true;
     save(app, &wallet)?;
 
     status(app)
+}
+
+async fn wait_for_confirmation<T, F>(subject: &str, mut read: impl FnMut() -> F) -> Result<T>
+where
+    F: Future<Output = Result<Option<T>>>,
+{
+    // A verified query can trail a successful submission by a block.
+    tokio::time::timeout(Duration::from_secs(30), async {
+        let mut delay = Duration::from_millis(500);
+        loop {
+            if let Some(confirmed) = read().await? {
+                return Ok(confirmed);
+            }
+            tokio::time::sleep(delay).await;
+            delay = (delay * 2).min(Duration::from_secs(2));
+        }
+    })
+    .await
+    .with_context(|| format!("Anchor is taking longer than expected to confirm {subject}."))?
 }
 
 fn derive_next_key(mnemonic: &Mnemonic) -> Result<[u8; 32]> {
@@ -337,4 +363,26 @@ fn save(app: &AppHandle, wallet: &Wallet) -> Result<()> {
 
 fn message(error: anyhow::Error) -> String {
     error.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn confirmation_polls_until_the_ledger_catches_up() {
+        tauri::async_runtime::block_on(async {
+            let mut reads = 0;
+            let confirmed = wait_for_confirmation("DID", || {
+                reads += 1;
+                let state = (reads == 3).then_some("confirmed");
+                async move { Ok(state) }
+            })
+            .await
+            .unwrap();
+
+            assert_eq!(confirmed, "confirmed");
+            assert_eq!(reads, 3);
+        });
+    }
 }

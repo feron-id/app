@@ -11,7 +11,7 @@ function Wallet() {
   const [wallet, setWallet] = useState<WalletStatus | null>(null);
   const [recovery, setRecovery] = useState<RecoveryDetails | null>(null);
   const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(true);
+  const [activity, setActivity] = useState<"checking" | "creating" | "enrolling" | null>("checking");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -19,31 +19,33 @@ function Wallet() {
   }, []);
 
   async function refresh() {
-    setBusy(true);
+    setActivity("checking");
     setError("");
     try {
-      setWallet(await walletStatus());
+      const status = await walletStatus();
+      setWallet(status);
+      if (status.stage === "pending") await enroll();
     } catch (failure) {
       setError(String(failure));
     } finally {
-      setBusy(false);
+      setActivity(null);
     }
   }
 
   async function createWallet() {
-    setBusy(true);
+    setActivity("creating");
     setError("");
     try {
       setRecovery(await prepareWallet());
     } catch (failure) {
       setError(String(failure));
     } finally {
-      setBusy(false);
+      setActivity(null);
     }
   }
 
   async function enroll() {
-    setBusy(true);
+    setActivity("enrolling");
     setError("");
     try {
       setWallet(await enrollWallet());
@@ -60,14 +62,16 @@ function Wallet() {
         // Keep the current view and the original enrollment error.
       }
     } finally {
-      setBusy(false);
+      setActivity(null);
     }
   }
 
   return (
-    <main>
-      {recovery ? (
-        <section aria-labelledby="recovery-heading">
+    <main className={wallet?.stage === "enrolled" ? undefined : "onboarding"}>
+      {activity ? (
+        <SetupProgress activity={activity} />
+      ) : recovery ? (
+        <section className="onboarding-card" aria-labelledby="recovery-heading">
           <h1 id="recovery-heading">Save your recovery details</h1>
           <p>Keep your DID and recovery phrase together. Keep the phrase private. You’ll need both to recover your wallet.</p>
           <div className="identity">
@@ -83,7 +87,7 @@ function Wallet() {
             <input type="checkbox" checked={saved} onChange={(event) => setSaved(event.target.checked)} />
             I saved my DID and recovery phrase.
           </label>
-          <button disabled={busy || !saved} onClick={enroll}>Register and enroll</button>
+          <button disabled={!saved} onClick={enroll}>{error ? "Try again" : "Register and enroll"}</button>
         </section>
       ) : wallet?.stage === "enrolled" ? (
         <section className="wallet-home" aria-label="Your wallet">
@@ -91,27 +95,44 @@ function Wallet() {
           <Credentials />
         </section>
       ) : wallet?.stage === "pending" ? (
-        <section aria-labelledby="pending-heading">
+        <section className="onboarding-card onboarding-card--centered" aria-labelledby="pending-heading">
+          <SetupMark />
           <h1 id="pending-heading">Finish setting up</h1>
-          <p>Resume registering your DID and enrolling this device.</p>
-          <div className="identity">
-            <span>Your DID</span>
-            <code>{wallet.did}</code>
-          </div>
-          <button disabled={busy} onClick={enroll}>Resume setup</button>
+          <p>Continue registering your DID and enrolling this phone.</p>
+          <button onClick={enroll}>Try again</button>
         </section>
       ) : wallet ? (
-        <section aria-labelledby="setup-heading">
-          <h1 id="setup-heading">Set up your wallet</h1>
+        <section className="onboarding-card onboarding-card--centered" aria-labelledby="setup-heading">
+          <SetupMark />
+          <h1 id="setup-heading">Create your wallet</h1>
           <p>Create your DID and enroll this phone to hold and present credentials.</p>
-          <button disabled={busy} onClick={createWallet}>Create wallet</button>
+          <button onClick={createWallet}>Create wallet</button>
         </section>
-      ) : !busy ? (
+      ) : (
         <button onClick={refresh}>Retry</button>
-      ) : null}
-      {busy && <p role="status">Working…</p>}
+      )}
       {error && <p className="error" role="alert">{error}</p>}
     </main>
+  );
+}
+
+function SetupProgress({ activity }: { activity: "checking" | "creating" | "enrolling" }) {
+  return (
+    <section className="onboarding-card onboarding-card--centered setup-progress" role="status">
+      <SetupMark spinning />
+      <h1>{activity === "checking" ? "Opening your wallet" : "Setting up your wallet"}</h1>
+      {activity === "enrolling" && <p>Follow any security prompts. Setup continues automatically while the ledger confirms your DID and this phone.</p>}
+    </section>
+  );
+}
+
+function SetupMark({ spinning = false }: { spinning?: boolean }) {
+  return (
+    <svg className={spinning ? "setup-mark setup-mark--spinning" : "setup-mark"} viewBox="490 227 275 275" aria-hidden="true">
+      <path d="M536 274c47-52 122-55 170-19 26 19 39 49 39 70 0 23-30 25-57 11-33-17-36-47-62-63-26-16-55-13-90 2z" />
+      <path d="M530 296c5 0-7 26-2 53 5 28 20 50 49 66 27 15 44 36 44 61 0 19-8 25-24 22-53-9-99-59-104-123-3-32 10-57 37-79z" />
+      <path d="M759 355c4 1 5 33-6 60-17 45-62 78-104 83-16 2-18-8-4-14 54-18 89-51 104-101 4-12 8-28 10-28z" />
+    </svg>
   );
 }
 
