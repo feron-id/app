@@ -235,7 +235,89 @@ button:disabled { opacity: 0.55; }
 .scan-icon { background: var(--ink); color: white; }
 .scan-icon svg, .credential-icon svg { inline-size: 1.5rem; block-size: 1.5rem; }
 
-.credentials { display: grid; gap: 0.625rem; padding: 0; list-style: none; }
+.credentials {
+  --card-overlap: 5rem;
+  display: grid;
+  isolation: isolate;
+  padding: 0;
+  list-style: none;
+}
+
+.credentials > li {
+  position: relative;
+  min-inline-size: 0;
+  --card-surface: #dcebe1;
+  --card-accent: #b7d3c0;
+}
+
+.credentials > li + li { margin-block-start: calc(-1 * var(--card-overlap)); }
+.credentials > li:nth-child(3n + 2) { --card-surface: #eae8da; --card-accent: #d6cfaf; }
+.credentials > li:nth-child(3n) { --card-surface: #dfe9ed; --card-accent: #b9d0d9; }
+
+.credential-preview,
+.credential-dialog-face {
+  border: 1px solid #12332826;
+  border-radius: 1.375rem;
+  background:
+    radial-gradient(ellipse at 100% 135%, var(--card-accent) 0 42%, transparent 42.5%),
+    var(--card-surface);
+  color: var(--ink);
+}
+
+.credential-preview {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  box-shadow: 0 -0.2rem 0.75rem #12332815, 0 0.5rem 1rem #12332815;
+  text-align: start;
+  cursor: pointer;
+}
+
+.credential-preview-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: inherit;
+  font-size: 1.125rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.credential-preview .credential-icon,
+.credential-dialog-face .credential-icon { background: #ffffff80; }
+.credential-preview .credential-icon { inline-size: 2rem; block-size: 2rem; }
+.credential-preview .credential-icon svg { inline-size: 1.2rem; block-size: 1.2rem; }
+.credential-preview:focus-visible { outline: none; }
+.credential-preview:focus-visible .credential-preview-title { box-shadow: inset 0 0 0 2px #28734d; }
+.credential-preview-face { display: block; block-size: calc(var(--card-overlap) + 0.625rem); }
+
+.credential-dialog {
+  inline-size: min(30rem, calc(100% - 2 * var(--page-gutter)));
+  max-block-size: calc(100% - 2 * var(--page-gutter));
+  padding: clamp(1rem, 5vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 1.75rem;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1rem 3rem #12332838;
+  overflow-wrap: anywhere;
+}
+
+.credential-dialog::backdrop { background: #12332866; }
+.credential-dialog-face { padding: 1.25rem; margin-block: 1rem; }
+.credential-dialog-face h2 { margin-block: 1rem 0; }
+.credential-dialog .credential-issuer { margin-block-start: 0.375rem; font-size: 0.9rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .credential-dialog[open] { animation: credential-zoom 180ms ease-out both; }
+}
+
+@keyframes credential-zoom {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 .credential-row {
   display: grid;

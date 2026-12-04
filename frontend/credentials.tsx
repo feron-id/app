@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 interface Credential {
@@ -104,15 +104,16 @@ export function Credentials() {
   );
 }
 
-function CredentialIssuer({ credential }: { credential: Credential }) {
+function CredentialIssuer({ credential, detailsLabel = "Issuer DID" }: { credential: Credential; detailsLabel?: string }) {
   const { issuer, issuer_name } = credential;
 
   return (
     <>
       <span>Issuer: <bdi>{issuer_name}</bdi></span>
       <details className="credential-issuer">
-        <summary>Issuer DID</summary>
-        <code>{issuer}</code>
+        <summary>{detailsLabel}</summary>
+        {detailsLabel !== "Issuer DID" && <div>Issuer DID</div>}
+        <code><bdi>{issuer}</bdi></code>
       </details>
     </>
   );
@@ -140,6 +141,8 @@ const statusLabels = {
 };
 
 function SavedCredential({ credential }: { credential: Credential }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const [result, setResult] = useState<CheckedStatus | "checking" | "error" | null>(null);
 
   async function checkStatus() {
@@ -152,11 +155,29 @@ function SavedCredential({ credential }: { credential: Credential }) {
   }
 
   return (
-    <li className="credential-row">
-      <CredentialIcon />
-      <div>
-        <strong>{credential.title}</strong>
-        <CredentialIssuer credential={credential} />
+    <li>
+      <button
+        className="credential-preview"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <span className="credential-preview-title">
+          <CredentialIcon />
+          <bdi>{credential.title}</bdi>
+          <span className="chevron" aria-hidden="true" />
+        </span>
+        <span className="credential-preview-face" aria-hidden="true" />
+      </button>
+      <dialog className="credential-dialog" ref={dialog} aria-labelledby={titleId}>
+        <form method="dialog">
+          <button type="submit" className="secondary-button">Back to wallet</button>
+        </form>
+        <div className="credential-dialog-face">
+          <CredentialIcon />
+          <h2 id={titleId}><bdi>{credential.title}</bdi></h2>
+        </div>
+        <CredentialIssuer credential={credential} detailsLabel="More details" />
         <div className="credential-status">
           <button
             className="secondary-button"
@@ -174,7 +195,7 @@ function SavedCredential({ credential }: { credential: Credential }) {
             )}
           </div>
         </div>
-      </div>
+      </dialog>
     </li>
   );
 }
