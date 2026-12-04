@@ -1,7 +1,11 @@
-use std::{fs, io::ErrorKind, path::PathBuf, time::Duration};
+use std::{
+    fs,
+    io::{ErrorKind, Read},
+    path::PathBuf,
+    time::Duration,
+};
 
-use anchor_client::{RpcClient, TrustedChain, VerificationPolicy};
-use anchor_identity::{IdentityAction, apply_inception, apply_ordinary_event};
+use anchor_client::{ClientError, CredentialStatus, RpcClient, TrustedChain, VerificationPolicy};
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use reqwest::{Client, Url, header::CONTENT_TYPE, redirect::Policy};
@@ -18,6 +22,11 @@ use uuid::Uuid;
 use crate::{
     credential::{self, MAX_JWT_BYTES},
     onboarding::{GENESIS, RPC_URL, enrolled_did},
+};
+
+const VERIFICATION_POLICY: VerificationPolicy = VerificationPolicy {
+    max_header_age: Duration::from_secs(60),
+    max_clock_drift: Duration::from_secs(10),
 };
 
 #[derive(Default)]
@@ -230,48 +239,107 @@ async fn verify(jwt: &str, did: &str) -> Result<Summary> {
 
     let issuer = anchor_did::parse_did(&parsed.issuer)?;
     let trusted = TrustedChain::from_genesis_json(GENESIS)?;
-    let policy = VerificationPolicy {
-        max_header_age: Duration::from_secs(60),
-        max_clock_drift: Duration::from_secs(10),
-    };
     let rpc = RpcClient::new(RPC_URL);
-    let history = anchor_client::history(&rpc, &trusted, &policy, issuer).await?;
     let hash = credential::hash(jwt);
+    let result = anchor_client::query_credential_verification(
+        &rpc,
+        &trusted,
+        &VERIFICATION_POLICY,
+        issuer,
+        hash,
+    )
+    .await
+    .map_err(|error| match error {
+        ClientError::DeactivatedCredentialIssuer => {
+            anyhow::anyhow!("Credential issuer is deactivated.")
+        }
+        ClientError::RevokedCredential => anyhow::anyhow!("Credential has been revoked."),
+        ClientError::UncommittedCredential => {
+            anyhow::anyhow!("Credential has no matching Anchor commitment.")
+        }
+        error => error.into(),
+    })?;
 
-    ensure!(
-        !history.state.is_deactivated(),
-        "Credential issuer is deactivated."
-    );
-    ensure!(
-        !history.events.iter().filter_map(|event| event.as_ordinary()).any(|event| {
-            matches!(event.event().action(), IdentityAction::RevokeCredential(revocation) if revocation.credential() == &hash)
-        }),
-        "Credential has been revoked."
-    );
-    let commitment = history.events.iter().position(|event| {
-        event.as_ordinary().is_some_and(|event| {
-            matches!(event.event().action(), IdentityAction::CommitCredential(commitment) if commitment.credential() == &hash)
-        })
-    }).context("Credential has no matching Anchor commitment.")?;
-
-    let (inception, events) = history.events[..commitment]
-        .split_first()
-        .context("Missing issuer inception.")?;
-    let mut state = apply_inception(inception)?;
-    for event in events {
-        state = apply_ordinary_event(&state, event)?;
-    }
-
-    parsed.verify(&state, OffsetDateTime::now_utc())?;
+    parsed.verify(&result.signing_state, OffsetDateTime::now_utc())?;
 
     Ok(summary(jwt, parsed))
 }
 
 fn summary(jwt: &str, parsed: credential::Parsed<'_>) -> Summary {
     Summary {
-        id: URL_SAFE_NO_PAD.encode(Sha256::digest(jwt.as_bytes())),
+        id: credential_id(jwt),
         title: parsed.title,
         issuer: parsed.issuer,
         issuer_name: parsed.issuer_name,
     }
+}
+
+fn credential_id(jwt: &str) -> String {
+    URL_SAFE_NO_PAD.encode(Sha256::digest(jwt.as_bytes()))
+}
+
+#[derive(Serialize)]
+pub struct Status {
+    status: &'static str,
+    height: String,
+}
+
+#[tauri::command]
+pub async fn check_credential_status(app: AppHandle, id: String) -> Result<Status, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        tauri::async_runtime::block_on(async {
+            check_status(&app, &id)
+                .await
+                .map_err(|error| error.to_string())
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+async fn check_status(app: &AppHandle, id: &str) -> Result<Status> {
+    ensure!(
+        id.len() == 43
+            && URL_SAFE_NO_PAD
+                .decode(id)
+                .is_ok_and(|bytes| bytes.len() == 32),
+        "Invalid credential ID."
+    );
+
+    let path = credentials_dir(app)?.join(format!("{id}.jwt"));
+    let mut jwt = String::new();
+    fs::File::open(path)?
+        .take(MAX_JWT_BYTES as u64 + 1)
+        .read_to_string(&mut jwt)?;
+    ensure!(
+        credential_id(&jwt) == id,
+        "Saved credential does not match its ID."
+    );
+
+    let parsed = credential::parse(&jwt)?;
+    ensure!(
+        parsed.subject == enrolled_did(app)?,
+        "This credential belongs to a different DID."
+    );
+    let issuer = anchor_did::parse_did(&parsed.issuer)?;
+    let trusted = TrustedChain::from_genesis_json(GENESIS)?;
+    let rpc = RpcClient::new(RPC_URL);
+    let result = anchor_client::query_credential_status(
+        &rpc,
+        &trusted,
+        &VERIFICATION_POLICY,
+        issuer,
+        credential::hash(&jwt),
+    )
+    .await?;
+
+    let status = match result.status {
+        CredentialStatus::Active => "active",
+        CredentialStatus::Revoked => "revoked",
+        CredentialStatus::Unknown => "unknown",
+    };
+    Ok(Status {
+        status,
+        height: result.height.to_string(),
+    })
 }

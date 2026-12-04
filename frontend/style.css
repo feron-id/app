@@ -225,4 +225,7 @@ button:disabled { opacity: 0.55; }
 }
 
 .credential-actions button { flex: 1 1 auto; }
+.credential-status { display: grid; justify-items: start; margin-block-start: 0.625rem; }
+.credential-status .wallet-status:empty { margin: 0; }
+.credential-status .wallet-status { color: var(--muted); margin-block-start: 0.375rem; }
 .wallet-status { font-size: 0.9rem; }

@@ -20,6 +20,7 @@ pub fn run() {
             onboarding::enroll_wallet,
             receive::scan_credential,
             receive::list_credentials,
+            receive::check_credential_status,
             receive::save_credential,
             receive::discard_credential
         ]);

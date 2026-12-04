@@ -92,13 +92,7 @@ export function Credentials() {
           {!!credentials?.length && (
             <ul className="credentials">
               {credentials.map((credential) => (
-                <li className="credential-row" key={credential.id}>
-                  <CredentialIcon />
-                  <div>
-                    <strong>{credential.title}</strong>
-                    <CredentialIssuer credential={credential} />
-                  </div>
-                </li>
+                <SavedCredential key={credential.id} credential={credential} />
               ))}
             </ul>
           )}
@@ -131,5 +125,56 @@ function CredentialIcon() {
         <path d="M8 4h7l4 4v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2Zm7 0v5h4M8 13h8m-8 3h5" />
       </svg>
     </span>
+  );
+}
+
+interface CheckedStatus {
+  status: "active" | "revoked" | "unknown";
+  height: string;
+}
+
+const statusLabels = {
+  active: "Active",
+  revoked: "Revoked",
+  unknown: "Unknown",
+};
+
+function SavedCredential({ credential }: { credential: Credential }) {
+  const [result, setResult] = useState<CheckedStatus | "checking" | "error" | null>(null);
+
+  async function checkStatus() {
+    setResult("checking");
+    try {
+      setResult(await invoke<CheckedStatus>("check_credential_status", { id: credential.id }));
+    } catch {
+      setResult("error");
+    }
+  }
+
+  return (
+    <li className="credential-row">
+      <CredentialIcon />
+      <div>
+        <strong>{credential.title}</strong>
+        <CredentialIssuer credential={credential} />
+        <div className="credential-status">
+          <button
+            className="secondary-button"
+            aria-label={"Check status for " + credential.title}
+            disabled={result === "checking"}
+            onClick={checkStatus}
+          >
+            Check status
+          </button>
+          <div className="wallet-status" role="status">
+            {result === "checking" && "Checking Anchor…"}
+            {result === "error" && "Couldn’t verify status."}
+            {result && typeof result === "object" && (
+              <>Anchor status: {statusLabels[result.status]} · Block {result.height}</>
+            )}
+          </div>
+        </div>
+      </div>
+    </li>
   );
 }
