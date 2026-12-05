@@ -1,4 +1,4 @@
-# Feron ID
+# ![Feron ID](./meta/feron-id-banner.svg)
 
 **A mobile credential wallet.**
 
