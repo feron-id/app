@@ -19,6 +19,8 @@ pub fn run() {
             onboarding::prepare_wallet,
             onboarding::enroll_wallet,
             receive::scan_credential,
+            receive::watch_credential_offers,
+            receive::take_credential_offer,
             receive::list_credentials,
             receive::check_credential_status,
             receive::save_credential,

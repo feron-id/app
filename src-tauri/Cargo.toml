@@ -22,6 +22,7 @@ base64 = "0.23.1"
 bip39 = { version = "3.0.0", features = ["rand", "zeroize"] }
 ed25519-dalek = "3.0.0"
 hkdf = "0.13.0"
+oid4vci = { git = "https://github.com/spruceid/oid4vci-rs", rev = "946dc9bc97fa6d8ddced43d5cd8f5465afa63044", features = ["rand"] }
 p256 = "0.14.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

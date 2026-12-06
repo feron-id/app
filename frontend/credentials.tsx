@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 interface Credential {
   id: string;
@@ -13,6 +13,7 @@ export function Credentials() {
   const [review, setReview] = useState<Credential | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [offerPending, setOfferPending] = useState(false);
 
   useEffect(() => {
     invoke<Credential[]>("list_credentials").then(setCredentials, (failure) => {
@@ -20,18 +21,37 @@ export function Credentials() {
     });
   }, []);
 
-  async function scan() {
+  const receive = useCallback(async (command: "scan_credential" | "take_credential_offer") => {
     setBusy(true);
     setError("");
 
     try {
-      setReview(await invoke<Credential | null>("scan_credential"));
+      const credential = await invoke<Credential | null>(command);
+      if (credential) setReview(credential);
     } catch (failure) {
       setError(String(failure));
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const onOffer = new Channel<unknown>();
+    onOffer.onmessage = () => {
+      if (active) setOfferPending(true);
+    };
+    invoke("watch_credential_offers", { onOffer }).catch((failure) => {
+      if (active) setError(String(failure));
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!offerPending || busy || review) return;
+    setOfferPending(false);
+    void receive("take_credential_offer");
+  }, [offerPending, busy, review, receive]);
 
   async function finish(save: boolean) {
     setBusy(true);
@@ -70,7 +90,7 @@ export function Credentials() {
         </div>
       ) : (
         <>
-          <button className="scan-action" disabled={busy} onClick={scan}>
+          <button className="scan-action" disabled={busy} onClick={() => receive("scan_credential")}>
             <span className="scan-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
                 <path d="M4 9V6a2 2 0 0 1 2-2h3m6 0h3a2 2 0 0 1 2 2v3m0 6v3a2 2 0 0 1-2 2h-3m-6 0H6a2 2 0 0 1-2-2v-3m4-3h8" />

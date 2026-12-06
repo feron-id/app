@@ -8,17 +8,17 @@ use std::{
 use anchor_client::{ClientError, CredentialStatus, RpcClient, TrustedChain, VerificationPolicy};
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use reqwest::{Client, Url, header::CONTENT_TYPE, redirect::Policy};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::{
     AppHandle, Manager, Wry,
+    ipc::Channel,
     plugin::{Builder, PluginHandle, TauriPlugin},
 };
 use time::OffsetDateTime;
 use tokio::sync::Mutex;
-use uuid::Uuid;
 
+mod offer;
 use crate::{
     credential::{self, MAX_JWT_BYTES},
     onboarding::{GENESIS, RPC_URL, enrolled_did},
@@ -30,7 +30,13 @@ const VERIFICATION_POLICY: VerificationPolicy = VerificationPolicy {
 };
 
 #[derive(Default)]
-pub struct State(Mutex<Option<String>>);
+pub struct State(Mutex<ReceiveState>);
+
+#[derive(Default)]
+struct ReceiveState {
+    pending: Option<String>,
+    exchange: offer::Exchange,
+}
 
 #[derive(Deserialize)]
 struct ScanResult {
@@ -70,8 +76,8 @@ pub async fn scan_credential(app: AppHandle) -> Result<Option<Summary>, String> 
 async fn scan(app: &AppHandle) -> Result<Option<Summary>> {
     let did = enrolled_did(app)?;
     let state = app.state::<State>();
-    let mut pending = state.0.lock().await;
-    *pending = None;
+    let mut receive = state.0.lock().await;
+    receive.pending = None;
 
     let result: ScanResult = app
         .state::<PluginHandle<Wry>>()
@@ -80,11 +86,54 @@ async fn scan(app: &AppHandle) -> Result<Option<Summary>> {
         return Ok(None);
     };
 
-    let jwt = fetch(&contents).await?;
-    let summary = verify(&jwt, &did).await?;
-    *pending = Some(jwt);
+    receive_offer(&contents, &did, &mut receive).await.map(Some)
+}
 
-    Ok(Some(summary))
+#[tauri::command]
+pub async fn watch_credential_offers(
+    app: AppHandle,
+    on_offer: Channel<serde_json::Value>,
+) -> Result<(), String> {
+    app.state::<PluginHandle<Wry>>()
+        .run_mobile_plugin_async("watchOffers", serde_json::json!({ "onOffer": on_offer }))
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn take_credential_offer(app: AppHandle) -> Result<Option<Summary>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        tauri::async_runtime::block_on(async {
+            take_offer(&app).await.map_err(|error| error.to_string())
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+async fn take_offer(app: &AppHandle) -> Result<Option<Summary>> {
+    let did = enrolled_did(app)?;
+    let state = app.state::<State>();
+    let mut receive = state.0.lock().await;
+    if receive.pending.is_some() {
+        return Ok(None);
+    }
+
+    let result: ScanResult = app
+        .state::<PluginHandle<Wry>>()
+        .run_mobile_plugin("takeOffer", ())?;
+    let Some(contents) = result.contents else {
+        return Ok(None);
+    };
+
+    receive_offer(&contents, &did, &mut receive).await.map(Some)
+}
+
+async fn receive_offer(contents: &str, did: &str, receive: &mut ReceiveState) -> Result<Summary> {
+    let jwt = receive.exchange.fetch(contents).await?;
+    let summary = verify(&jwt, did).await?;
+    receive.pending = Some(jwt);
+    Ok(summary)
 }
 
 #[tauri::command]
@@ -100,8 +149,11 @@ pub async fn save_credential(app: AppHandle) -> Result<Vec<Summary>, String> {
 
 async fn save(app: &AppHandle) -> Result<Vec<Summary>> {
     let state = app.state::<State>();
-    let mut pending = state.0.lock().await;
-    let jwt = pending.as_deref().context("Scan a credential first.")?;
+    let mut receive = state.0.lock().await;
+    let jwt = receive
+        .pending
+        .as_deref()
+        .context("Scan a credential first.")?;
     let did = enrolled_did(app)?;
     let summary = verify(jwt, &did).await?;
     let directory = credentials_dir(app)?;
@@ -114,7 +166,8 @@ async fn save(app: &AppHandle) -> Result<Vec<Summary>> {
         fs::rename(temporary, path)?;
     }
 
-    *pending = None;
+    receive.pending = None;
+    receive.exchange = offer::Exchange::default();
 
     list(app)
 }
@@ -126,7 +179,7 @@ pub fn list_credentials(app: AppHandle) -> Result<Vec<Summary>, String> {
 
 #[tauri::command]
 pub async fn discard_credential(state: tauri::State<'_, State>) -> Result<(), String> {
-    *state.0.lock().await = None;
+    state.0.lock().await.pending = None;
 
     Ok(())
 }
@@ -158,76 +211,6 @@ fn list(app: &AppHandle) -> Result<Vec<Summary>> {
     summaries.sort_by(|a, b| a.title.cmp(&b.title).then_with(|| a.id.cmp(&b.id)));
 
     Ok(summaries)
-}
-
-fn download_url(contents: &str) -> Result<Url> {
-    let mut url = Url::parse(contents).context("Scan a Charter credential claim QR code.")?;
-    let local_debug = cfg!(debug_assertions)
-        && url.scheme() == "http"
-        && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
-    ensure!(
-        url.scheme() == "https" || local_debug,
-        "Credential claims require HTTPS."
-    );
-    ensure!(
-        url.host().is_some()
-            && url.username().is_empty()
-            && url.password().is_none()
-            && url.query().is_none()
-            && url.fragment().is_none(),
-        "Expected a plain Charter claim URL."
-    );
-    let token = url
-        .path()
-        .strip_prefix("/claim/")
-        .context("Expected a Charter claim link.")?;
-    let id = Uuid::parse_str(token).context("Invalid credential claim token.")?;
-    ensure!(token == id.to_string(), "Invalid credential claim path.");
-    url.set_path(&format!("/claim/{id}/credential.jwt"));
-
-    Ok(url)
-}
-
-async fn fetch(contents: &str) -> Result<String> {
-    let url = download_url(contents)?;
-    let client = Client::builder()
-        .redirect(Policy::none())
-        .timeout(Duration::from_secs(15))
-        .build()?;
-    let mut response = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|error| error.without_url())
-        .context("Could not reach Charter")?;
-
-    ensure!(
-        response.status().is_success(),
-        "Charter could not deliver this credential (HTTP {}). The link may have expired.",
-        response.status()
-    );
-    ensure!(
-        response
-            .headers()
-            .get(CONTENT_TYPE)
-            .is_some_and(|value| value == "application/vc+jwt"),
-        "Charter did not return a credential JWT."
-    );
-
-    let mut bytes = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|error| error.without_url())?
-    {
-        ensure!(
-            chunk.len() <= MAX_JWT_BYTES - bytes.len(),
-            "Credential exceeds the size limit."
-        );
-        bytes.extend_from_slice(&chunk);
-    }
-
-    Ok(String::from_utf8(bytes).context("Credential is not valid UTF-8")?)
 }
 
 async fn verify(jwt: &str, did: &str) -> Result<Summary> {
