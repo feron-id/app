@@ -838,6 +838,12 @@ dependencies = [
 
 [[package]]
 name = "const-oid"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4c78c047431fee22c1a7bb92e00ad095a02a983affe4d8a72e2a2c62c1b94f3"
+
+[[package]]
+name = "const-oid"
 version = "0.9.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8"
@@ -988,6 +994,16 @@ name = "crunchy"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
+
+[[package]]
+name = "crypto-bigint"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "03c6a1d5fa1de37e071642dfa44ec552ca5b299adb128fab16138e24b548fd21"
+dependencies = [
+ "generic-array",
+ "subtle",
+]
 
 [[package]]
 name = "crypto-bigint"
@@ -1317,6 +1333,17 @@ checksum = "5440d1dc8ea7cae44cda3c64568db29bfa2434aba51ae66a50c00488841a65a3"
 
 [[package]]
 name = "der"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6919815d73839e7ad218de758883aae3a257ba6759ce7a9992501efbb53d705c"
+dependencies = [
+ "const-oid 0.7.1",
+ "crypto-bigint 0.3.2",
+ "pem-rfc7468 0.3.1",
+]
+
+[[package]]
+name = "der"
 version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
@@ -1396,7 +1423,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f28d2272e4bf3454174482b51a1030b3e4192ceb2f188213aff242273e0be965"
 dependencies = [
  "hex",
- "iref",
+ "iref 3.2.2",
  "serde_json",
  "ssi-caips",
  "ssi-dids-core",
@@ -1412,7 +1439,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2927c9aa8b64707fdcab002b3dfbb701d42519a310751c1bba2bebe2c14d4bac"
 dependencies = [
  "base64 0.22.1",
- "iref",
+ "iref 3.2.2",
  "json-patch 0.2.7",
  "reqwest",
  "serde",
@@ -1434,7 +1461,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "46da6f25e148e54727851295ec7cb610f3da1d9ef3ef2a57d27db530368094bd"
 dependencies = [
  "async-trait",
- "iref",
+ "iref 3.2.2",
  "multibase 0.8.0",
  "serde_jcs",
  "serde_json",
@@ -1453,8 +1480,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a8835113af094aa57ece6058d99e30ced5f2897be822782b925e20a18f9f882e"
 dependencies = [
  "bs58 0.4.0",
- "iref",
+ "iref 3.2.2",
+ "k256",
  "multibase 0.9.3",
+ "p256 0.13.2",
  "serde_json",
  "simple_asn1",
  "ssi-dids-core",
@@ -1475,7 +1504,7 @@ dependencies = [
  "bech32",
  "bs58 0.4.0",
  "chrono",
- "iref",
+ "iref 3.2.2",
  "serde",
  "serde_json",
  "ssi-caips",
@@ -1495,7 +1524,7 @@ dependencies = [
  "async-trait",
  "bs58 0.4.0",
  "chrono",
- "iref",
+ "iref 3.2.2",
  "json-patch 0.2.7",
  "reqwest",
  "serde",
@@ -1516,7 +1545,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e6c3e262aabe7b1fb6373048f63b7e395221c83c8750bbb4a6784811a272673"
 dependencies = [
  "http",
- "iref",
+ "iref 3.2.2",
  "reqwest",
  "ssi-dids-core",
  "thiserror 2.0.21",
@@ -1989,6 +2018,7 @@ dependencies = [
  "bip39",
  "ed25519-dalek 3.0.0",
  "hkdf 0.13.0",
+ "oid4vci",
  "p256 0.14.0",
  "reqwest",
  "serde",
@@ -3063,13 +3093,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "iref"
+version = "4.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ab17c4b66adc2e0c6e38f92b8795d74a9b2a0263456f6499d60c3d424833e45c"
+dependencies = [
+ "pct-str 3.0.1",
+ "serde",
+ "smallvec",
+ "static-automata",
+ "str-newtype 3.0.1",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "iref-core"
 version = "3.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b10559a0d518effd4f2cee107f40f83acf8583dcd3e6760b9b60293b0d2c2a70"
 dependencies = [
  "base64 0.22.1",
- "pct-str",
+ "pct-str 2.0.0",
  "serde",
  "smallvec",
  "static-regular-grammar",
@@ -3361,7 +3405,7 @@ checksum = "c3f0afe72eef988fd8fc4341b8c8b25c00820085eb32d3e6d8db1d619e34ecbe"
 dependencies = [
  "contextual",
  "futures",
- "iref",
+ "iref 3.2.2",
  "json-ld-compaction",
  "json-ld-context-processing",
  "json-ld-core",
@@ -3384,7 +3428,7 @@ dependencies = [
  "educe 0.4.23",
  "futures",
  "indexmap 2.14.2",
- "iref",
+ "iref 3.2.2",
  "json-ld-context-processing",
  "json-ld-core",
  "json-ld-expansion",
@@ -3404,7 +3448,7 @@ checksum = "794733ae1552eb7252972da511dfe1c65ec793e21fd025f732534e994d0abe93"
 dependencies = [
  "contextual",
  "futures",
- "iref",
+ "iref 3.2.2",
  "json-ld-core",
  "json-ld-syntax",
  "mown",
@@ -3423,7 +3467,7 @@ dependencies = [
  "futures",
  "hashbrown 0.13.2",
  "indexmap 2.14.2",
- "iref",
+ "iref 3.2.2",
  "json-ld-syntax",
  "json-syntax",
  "langtag",
@@ -3451,7 +3495,7 @@ dependencies = [
  "educe 0.4.23",
  "futures",
  "indexmap 2.14.2",
- "iref",
+ "iref 3.2.2",
  "json-ld-context-processing",
  "json-ld-core",
  "json-ld-syntax",
@@ -3469,7 +3513,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5ebec38a2fe2ce7dac0a7d341734a526d52c7902e9e37e6904a5eae647f09234"
 dependencies = [
  "indexmap 2.14.2",
- "iref",
+ "iref 3.2.2",
  "json-ld-core",
  "json-syntax",
  "linked-data",
@@ -3489,7 +3533,7 @@ dependencies = [
  "educe 0.4.23",
  "hashbrown 0.13.2",
  "indexmap 2.14.2",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "langtag",
  "locspan",
@@ -3551,7 +3595,7 @@ dependencies = [
  "serde",
  "smallstr",
  "smallvec",
- "utf8-decode",
+ "utf8-decode 1.0.1",
 ]
 
 [[package]]
@@ -3613,6 +3657,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ecb4c689a30e48ebeaa14237f34037e300dd072e6ad21a9ec72e810ff3c6600"
 dependencies = [
+ "serde",
  "static-regular-grammar",
  "thiserror 1.0.69",
 ]
@@ -3622,6 +3667,9 @@ name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
+dependencies = [
+ "spin",
+]
 
 [[package]]
 name = "lexical"
@@ -3735,6 +3783,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "libm"
+version = "0.2.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
+
+[[package]]
 name = "libredox"
 version = "0.1.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3757,7 +3811,7 @@ checksum = "04fd672ff31f4a6007acbdd33e1b65e1144081ec09b4189b3d20da3997603e90"
 dependencies = [
  "educe 0.4.23",
  "im",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "linked-data-derive",
  "rdf-types",
@@ -3773,7 +3827,7 @@ version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "887a1903665b47c2dcff59682d8de1be46813819ae0337d8eaa885035762fbee"
 dependencies = [
- "iref",
+ "iref 3.2.2",
  "proc-macro-error",
  "proc-macro2",
  "quote",
@@ -4069,6 +4123,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-bigint-dig"
+version = "0.8.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e661dda6640fad38e827a6d4a310ff4763082116fe217f279885c97f511bb0b7"
+dependencies = [
+ "lazy_static",
+ "libm",
+ "num-integer",
+ "num-iter",
+ "num-traits",
+ "rand 0.8.8",
+ "smallvec",
+ "zeroize",
+]
+
+[[package]]
 name = "num-conv"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4095,6 +4165,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-iter"
+version = "0.1.46"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c92800bd69a1eac91786bcfe9da64a897eb72911b8dc3095decbd07429e8048b"
+dependencies = [
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
 name = "num-rational"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4112,6 +4192,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+ "libm",
 ]
 
 [[package]]
@@ -4333,6 +4414,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "oid4vci"
+version = "0.1.0"
+source = "git+https://github.com/spruceid/oid4vci-rs?rev=946dc9bc97fa6d8ddced43d5cd8f5465afa63044#946dc9bc97fa6d8ddced43d5cd8f5465afa63044"
+dependencies = [
+ "base64 0.21.7",
+ "indexmap 2.14.2",
+ "iref 4.4.0",
+ "json-ld",
+ "langtag",
+ "log",
+ "open-auth2",
+ "pct-str 2.0.0",
+ "rand 0.10.4",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "serde_urlencoded",
+ "serde_with 3.25.0",
+ "ssi",
+ "str-newtype 2.0.0",
+ "thiserror 1.0.69",
+ "time",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4343,6 +4449,25 @@ name = "opaque-debug"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
+
+[[package]]
+name = "open-auth2"
+version = "0.1.0"
+source = "git+https://github.com/spruceid/open-auth2-rs?rev=7e5ddaa#7e5ddaaf56b6859420c0b77614352e09440793ed"
+dependencies = [
+ "base64 0.22.1",
+ "http",
+ "iref 4.4.0",
+ "log",
+ "rand 0.10.4",
+ "serde",
+ "serde_html_form",
+ "serde_json",
+ "serde_with 3.25.0",
+ "sha2 0.10.9",
+ "str-newtype 2.0.0",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "openssl"
@@ -4553,7 +4678,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bf1bdcc492c285a50bed60860dfa00b50baf1f60c73c7d6b435b01a2a11fd6ff"
 dependencies = [
  "thiserror 1.0.69",
- "utf8-decode",
+ "utf8-decode 1.0.1",
+]
+
+[[package]]
+name = "pct-str"
+version = "3.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "756dc82399e1ef9b37bd698266e4b7fed5f3d3cccb09fbc6b602086c9077e4ad"
+dependencies = [
+ "utf8-decode 2.0.0",
+]
+
+[[package]]
+name = "pem-rfc7468"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "01de5d978f34aa4b2296576379fcc416034702fd94117c56ffd8a1a767cefb30"
+dependencies = [
+ "base64ct",
 ]
 
 [[package]]
@@ -4667,12 +4810,34 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkcs1"
+version = "0.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a78f66c04ccc83dd4486fd46c33896f4e17b24a7a3a6400dedc48ed0ddd72320"
+dependencies = [
+ "der 0.5.1",
+ "pkcs8 0.8.0",
+ "zeroize",
+]
+
+[[package]]
+name = "pkcs1"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6250dd7321adbe93d12b750aee0ced159fd13e77f625edcdf1cb6f83cd99f650"
 dependencies = [
  "der 0.8.3",
  "spki 0.8.1",
+]
+
+[[package]]
+name = "pkcs8"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7cabda3fb821068a9a4fab19a683eac3af12edf0f34b94a8be53c4972b8149d0"
+dependencies = [
+ "der 0.5.1",
+ "spki 0.5.4",
+ "zeroize",
 ]
 
 [[package]]
@@ -5102,7 +5267,7 @@ dependencies = [
  "contextual",
  "educe 0.5.11",
  "indexmap 2.14.2",
- "iref",
+ "iref 3.2.2",
  "langtag",
  "raw-btree",
  "replace_with",
@@ -5273,6 +5438,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "ripemd160"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2eca4ecc81b7f313189bf73ce724400a07da2a6dac19588b03c8bd76a2dcc251"
+dependencies = [
+ "block-buffer 0.9.0",
+ "digest 0.9.0",
+ "opaque-debug",
+]
+
+[[package]]
+name = "rsa"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4cf22754c49613d2b3b119f0e5d46e34a2c628a937e3024b8762de4e7d8c710b"
+dependencies = [
+ "byteorder",
+ "digest 0.10.7",
+ "num-bigint-dig",
+ "num-integer",
+ "num-iter",
+ "num-traits",
+ "pkcs1 0.3.3",
+ "pkcs8 0.8.0",
+ "rand_core 0.6.4",
+ "smallvec",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
 name = "rsa"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5284,7 +5480,7 @@ dependencies = [
  "crypto-primes",
  "digest 0.11.3",
  "hmac 0.13.0",
- "pkcs1",
+ "pkcs1 0.8.0",
  "pkcs8 0.11.0",
  "rand_core 0.10.1",
  "sha2 0.11.3",
@@ -5653,6 +5849,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_html_form"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5cb47bbdfe5aaf62921705c1be39c4bde7da0ac74cb3d64f3038869c7097ae2f"
+dependencies = [
+ "form_urlencoded",
+ "indexmap 2.14.2",
+ "itoa",
+ "serde_core",
+ "zmij",
+]
+
+[[package]]
 name = "serde_ipld_dagjson"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5685,6 +5894,17 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "serde_path_to_error"
+version = "0.1.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10a9ff822e371bb5403e391ecd83e182e0e77ba7f6fe0160b795797109d1b457"
+dependencies = [
+ "itoa",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -6058,6 +6278,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "spin"
+version = "0.9.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
+
+[[package]]
+name = "spki"
+version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44d01ac02a6ccf3e07db148d2be087da624fea0221a16152ed01f0496a6b0a27"
+dependencies = [
+ "base64ct",
+ "der 0.5.1",
+]
+
+[[package]]
 name = "spki"
 version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6090,7 +6326,7 @@ dependencies = [
  "p256 0.14.0",
  "p384 0.14.0",
  "p521",
- "rsa",
+ "rsa 0.10.0",
  "sha1",
  "sha2 0.11.3",
  "signature 3.0.0",
@@ -6144,7 +6380,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60851a11f7eb0e8fd241d91b7c254222d79092f0713708bc265eb5273aed61c7"
 dependencies = [
  "educe 0.4.23",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "linked-data",
  "locspan",
@@ -6158,6 +6394,7 @@ dependencies = [
  "ssi-crypto",
  "ssi-data-integrity",
  "ssi-dids-core",
+ "ssi-eip712",
  "ssi-json-ld",
  "ssi-jwk",
  "ssi-jws",
@@ -6230,11 +6467,13 @@ dependencies = [
  "ed25519-dalek 2.2.0",
  "getrandom 0.2.17",
  "hex",
- "iref",
+ "iref 3.2.2",
  "k256",
  "keccak-hash",
+ "p256 0.13.2",
  "pin-project",
  "rand 0.8.8",
+ "ripemd160",
  "serde",
  "sha2 0.10.9",
  "static-iref",
@@ -6249,7 +6488,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "855626a8b1fbc28365ebee12937a0e67431e137b79ada96f531b86126627189e"
 dependencies = [
  "chrono",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "linked-data",
  "rdf-types",
@@ -6284,7 +6523,7 @@ dependencies = [
  "educe 0.4.23",
  "futures",
  "hex",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "linked-data",
  "locspan",
@@ -6322,19 +6561,21 @@ dependencies = [
  "futures",
  "getrandom 0.2.17",
  "hex",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "k256",
  "lazy_static",
  "linked-data",
  "locspan",
  "multibase 0.9.3",
+ "p256 0.13.2",
  "pin-project",
  "rand 0.8.8",
  "rdf-types",
  "self_cell",
  "serde",
  "serde_cbor",
+ "serde_json",
  "ssi-caips",
  "ssi-claims-core",
  "ssi-contexts",
@@ -6366,7 +6607,7 @@ dependencies = [
  "getrandom 0.2.17",
  "hex",
  "hmac 0.12.1",
- "iref",
+ "iref 3.2.2",
  "linked-data",
  "rdf-types",
  "serde",
@@ -6403,7 +6644,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "490c0fb68ff756edb02b61d0a2876299cbd9855b150c1f2c223fce9d5557f52b"
 dependencies = [
  "async-trait",
- "iref",
+ "iref 3.2.2",
  "percent-encoding",
  "pin-project",
  "reqwest",
@@ -6429,7 +6670,7 @@ checksum = "b9bd7124d707688e6f5b0f42537978b461d0f8871a7e9a703a1a6ea378b6ddbe"
 dependencies = [
  "hex",
  "indexmap 2.14.2",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "keccak-hash",
  "linked-data",
@@ -6447,7 +6688,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5980ec32521fbbb879c5ad90fc62f85d39a8b3b5d19ce3829250d515f7484aa5"
 dependencies = [
  "combination",
- "iref",
+ "iref 3.2.2",
  "json-ld",
  "json-syntax",
  "lazy_static",
@@ -6480,6 +6721,7 @@ dependencies = [
  "num-traits",
  "p256 0.13.2",
  "rand 0.8.8",
+ "rsa 0.6.1",
  "serde",
  "serde_jcs",
  "serde_json",
@@ -6502,11 +6744,16 @@ dependencies = [
  "clear_on_drop",
  "ed25519-dalek 2.2.0",
  "hex",
- "iref",
+ "iref 3.2.2",
+ "k256",
  "linked-data",
+ "p256 0.13.2",
  "rand 0.8.8",
+ "rsa 0.6.1",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "sha3",
  "ssi-claims-core",
  "ssi-core",
  "ssi-crypto",
@@ -6523,7 +6770,7 @@ dependencies = [
  "async-trait",
  "chrono",
  "hashbrown 0.14.5",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "ordered-float 4.6.0",
  "serde",
@@ -6561,7 +6808,7 @@ checksum = "c74d0aaccc80259913b4f2d456f2150ab2e8a4e8daf3b8edeaf527bb978e710b"
 dependencies = [
  "combination",
  "indexmap 2.14.2",
- "iref",
+ "iref 3.2.2",
  "linked-data",
  "rdf-types",
  "serde",
@@ -6594,7 +6841,7 @@ version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f870a28eabccd4ae0e807122859bb83e36b87dd096ba01215abce524bddfc247"
 dependencies = [
- "iref",
+ "iref 3.2.2",
  "linked-data",
  "multibase 0.9.3",
  "serde",
@@ -6621,7 +6868,7 @@ checksum = "4621b76031fcfcc739afbd0fbe4536f40c3c4bb310466f5428e74f5906e0a696"
 dependencies = [
  "base64 0.22.1",
  "flate2",
- "iref",
+ "iref 3.2.2",
  "log",
  "multibase 0.9.3",
  "parking_lot",
@@ -6654,7 +6901,7 @@ dependencies = [
  "chrono",
  "cid",
  "hex",
- "iref",
+ "iref 3.2.2",
  "multibase 0.9.3",
  "serde",
  "serde_ipld_dagjson",
@@ -6681,7 +6928,7 @@ dependencies = [
  "chrono",
  "educe 0.4.23",
  "flate2",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "linked-data",
  "rdf-types",
@@ -6734,19 +6981,24 @@ dependencies = [
  "educe 0.4.23",
  "futures",
  "hex",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
+ "k256",
  "linked-data",
  "multibase 0.9.3",
+ "p256 0.13.2",
  "pin-project",
  "rand_core 0.6.4",
  "rdf-types",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "sha3",
  "ssi-caips",
  "ssi-claims-core",
  "ssi-core",
  "ssi-crypto",
+ "ssi-eip712",
  "ssi-jwk",
  "ssi-jws",
  "ssi-multicodec",
@@ -6765,7 +7017,7 @@ dependencies = [
  "bs58 0.4.0",
  "educe 0.4.23",
  "hex",
- "iref",
+ "iref 3.2.2",
  "linked-data",
  "multibase 0.9.3",
  "rdf-types",
@@ -6788,7 +7040,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2c73862fbb8b1c7fa2ed5c2f09fdc02df5b30d676283ccef2324f49718cf28b"
 dependencies = [
  "async-trait",
- "iref",
+ "iref 3.2.2",
  "json-syntax",
  "rdf-types",
  "serde",
@@ -6812,12 +7064,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "static-automata"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee5c486951167e860ee5c58f6ea5eb2539b25462e4f3e93e710f2f9519211477"
+dependencies = [
+ "static-automata-macros",
+]
+
+[[package]]
+name = "static-automata-macros"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b7777c1c80c6e706e66043b9475739afef00a8a3cadbe703f8fc4ae3c4e091a"
+dependencies = [
+ "proc-macro-error",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "static-iref"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3cc4068497ae43896d41174586dcdc2153a1af2c82856fb308bfaaddc28e5549"
 dependencies = [
- "iref",
+ "iref 3.2.2",
  "quote",
  "syn 2.0.119",
 ]
@@ -6853,6 +7127,50 @@ name = "static_vcruntime"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
+
+[[package]]
+name = "str-newtype"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5ae04885ca2475d7ab569df6dfd14238c2ec736464866ec45da54009a8cd7ec8"
+dependencies = [
+ "str-newtype-derive 2.0.0",
+]
+
+[[package]]
+name = "str-newtype"
+version = "3.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e01394665356c31b7ba02896a40deb28b59aa84ed6874a5d4923e96b9330f4a"
+dependencies = [
+ "str-newtype-derive 3.0.1",
+]
+
+[[package]]
+name = "str-newtype-derive"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee0d70ab7f0bc2dcd347d558a4305d979d407d1941e536e986e05d55c661e751"
+dependencies = [
+ "proc-macro-error",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "str-newtype-derive"
+version = "3.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c8f0eaf2142be9e15d5b0224ca86d304fe353e08ab7f545e5f9e294ed4530af8"
+dependencies = [
+ "proc-macro-error",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "thiserror 1.0.69",
+]
 
 [[package]]
 name = "string_cache"
@@ -7786,6 +8104,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca61eb27fa339aa08826a29f03e87b99b4d8f0fc2255306fd266bb1b6a9de498"
 
 [[package]]
+name = "utf8-decode"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7932c10aa1600e9ddee027024aa9c0d397a103478253bf3fd6cea6dd03161b8a"
+
+[[package]]
 name = "utf8_iter"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8580,7 +8904,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c5bf1ac247150da9bff673820d7dcc22bca6ab621b4ee4f76650b581aff47580"
 dependencies = [
  "chrono",
- "iref",
+ "iref 3.2.2",
  "lazy_static",
  "num-bigint",
  "num-rational",
